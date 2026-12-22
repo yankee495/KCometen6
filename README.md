@@ -1,4 +1,4 @@
-# KCometen6 Standalone Portable 3D Screensaver (v1.0.7)
+# KCometen6 Standalone Portable 3D Screensaver (v1.0.8)
 <br>
 ### The New KCometen6 Build & Deploy GUI
 🚀 **Want a quick, command-line-free setup on CachyOS & Arch Linux?** 
