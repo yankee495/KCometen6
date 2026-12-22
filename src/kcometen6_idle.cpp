@@ -77,21 +77,63 @@ bool is_system_suspending() {
     return suspending;
 }
 
+// HELPER FUNCTION: 100% Universal D-Bus query. Works seamlessly on GNOME, Hyprland, and Plasma!
+bool is_media_playing() {
+    bool true_media_active = false;
+
+    // Step 1: Gather all active player handles exactly from your verified terminal string pattern
+    FILE* pipe = popen("dbus-send --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.ListNames 2>/dev/null | grep 'org.mpris.MediaPlayer2' | awk -F'\"' '{print $2}'", "r");
+    if (pipe) {
+        char buffer[256];
+        std::string service_name = "";
+
+        while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
+            service_name = buffer;
+            if (!service_name.empty() && service_name.back() == '\n') {
+                service_name.pop_back();
+            }
+
+            if (service_name.empty()) continue;
+
+            // Step 2: Swap qdbus6 out for pure, universal dbus-send to check properties natively
+            std::string query_cmd = "dbus-send --print-reply --session --dest=" + service_name +
+            " /org/mpris/MediaPlayer2 org.freedesktop.DBus.Properties.Get "
+            "string:'org.mpris.MediaPlayer2.Player' string:'PlaybackStatus' 2>/dev/null";
+
+            FILE* status_pipe = popen(query_cmd.c_str(), "r");
+            if (status_pipe) {
+                char status_buf[256];
+                std::string status_result = "";
+                while (fgets(status_buf, sizeof(status_buf), status_pipe) != nullptr) {
+                    status_result += status_buf;
+                }
+                pclose(status_pipe);
+
+                // If the player status strings return "Playing" or "Paused", engage the intercept shield!
+                if (status_result.find("Playing") != std::string::npos || status_result.find("Paused") != std::string::npos) {
+                    true_media_active = true;
+                    break;
+                }
+            }
+        }
+        pclose(pipe);
+    }
+    return true_media_active;
+}
+
 // CALLBACK 1: Executed by KWin the exact second the mouse/keyboard sit still on timeout!
 static void handle_idled(void *data, struct ext_idle_notification_v1 *notification) {
     if (!is_idle) {
-        // Safe Shield: Intercept launch if the screen is locked or system is going to sleep
-        if (is_screen_locked() || is_system_suspending()) {
-            std::cout << "[IDLE INTERCEPT] Active system constraint detected. Bypassing engine spawn..." << std::endl;
+        // Safe Shield: Intercept launch if screen is locked, suspending, or media is actively playing
+        if (is_screen_locked() || is_system_suspending() || is_media_playing()) {
+            std::cout << "[IDLE INTERCEPT] Active system constraint or media playback detected. Bypassing engine spawn..." << std::endl;
             is_idle = true;
             return;
         }
 
-//       std::cout << "[IDLE NOTIFY] Input inactivity threshold breached! Launching comets..." << std::endl;
-         std::cout << "[IDLE NOTIFY] Input inactivity threshold breached! Launching comets..." << std::endl;
+        std::cout << "[IDLE NOTIFY] Input inactivity threshold breached! Launching comets..." << std::endl;
 
-        // 🛠️ THE FIX: Wipe out any running windowed preview instances first!
-        // This drops the [SYSTEM PROTECTION] roadblock right before we launch full-screen.
+        // Wipe out any running windowed preview instances first
         int kill_status = std::system("pkill -x kcometen6_run");
         (void)kill_status;
 
@@ -99,7 +141,6 @@ static void handle_idled(void *data, struct ext_idle_notification_v1 *notificati
         usleep(50000); // 50 milliseconds
 
         // --- DUAL-AWARE SERVICE RESOLVER ---
-        // Dynamically checks if the running daemon itself is executing out of a global system binary path
         char path_buffer[1024];
         ssize_t count = readlink("/proc/self/exe", path_buffer, sizeof(path_buffer) - 1);
         std::string execute_cmd = "./kcometen6_run &"; // Default portable fallback
@@ -107,7 +148,6 @@ static void handle_idled(void *data, struct ext_idle_notification_v1 *notificati
         if (count != -1) {
             path_buffer[count] = '\0';
             std::string binary_path(path_buffer);
-            // If the running daemon path starts with /usr, switch gears to the global system command execution track
             if (binary_path.rfind("/usr", 0) == 0) {
                 execute_cmd = "kcometen6_run &";
             }
@@ -142,14 +182,14 @@ static void global_registry_handler(void *data, struct wl_registry *reg, uint32_
     } else if (std::strcmp(interface, "ext_idle_notifier_v1") == 0) {
         idle_notifier = (struct ext_idle_notifier_v1*)wl_registry_bind(reg, id, &ext_idle_notifier_v1_interface, 1);
     }
-}
+        }
 
-static void global_registry_remover(void *data, struct wl_registry *reg, uint32_t id) {}
+        static void global_registry_remover(void *data, struct wl_registry *reg, uint32_t id) {}
 
-static const struct wl_registry_listener registry_listener = {
-    .global = global_registry_handler,
-    .global_remove = global_registry_remover
-};
+        static const struct wl_registry_listener registry_listener = {
+        .global = global_registry_handler,
+        .global_remove = global_registry_remover
+        };
 
 // THE WAYLAND PROTOCOL WIRE ARRAYS (MANUAL SCANNER EMULATION)
 // Informing the low-level library of function parameter signatures to prevent data drops
@@ -191,12 +231,11 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // CRITICAL FIX: Explicitly zero out the struct memory layout to wipe stack debris!
     struct flock fl = {};
     fl.l_type = F_WRLCK;    // Set exclusive write-lock protection status
     fl.l_whence = SEEK_SET; // Calculate anchor coordinates relative to file start
     fl.l_start = 0;        // Track directly from byte index zero
-    fl.l_len = 0;          // Value 0 forces lock to extend until EOF (covers the whole file!)
+    fl.l_len = 0;          // Value 0 forces lock to extend until EOF
 
     if (fcntl(lock_fd, F_SETLK, &fl) < 0) {
         std::cout << "[SYSTEM PROTECTION] KCometen6 Background Daemon is already running! Exiting..." << std::endl;
@@ -210,7 +249,6 @@ int main(int argc, char *argv[]) {
         timeout_seconds = std::atoi(argv[1]);
         if (timeout_seconds <= 0) timeout_seconds = 60;
     }
-
 
     std::cout << "[INIT] Connecting to native Wayland client registry channel..." << std::endl;
 
@@ -232,16 +270,13 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // Convert timeout seconds directly to the raw milliseconds requested by the spec!
     uint32_t timeout_ms = (uint32_t)timeout_seconds * 1000;
 
-    // Type-safe argument pack explicitly structured for 64-bit stack alignment
     union wl_argument args[3];
-    args[0].o = nullptr;                  // Placeholder allocation slot for the new interface ID
-    args[1].u = timeout_ms;               // Input inactivity timeout value in milliseconds
-    args[2].o = (struct wl_object*)seat;  // Target input hardware tracking seat reference pointer
+    args[0].o = nullptr;
+    args[1].u = timeout_ms;
+    args[2].o = (struct wl_object*)seat;
 
-    // Binds via Opcode 1 (get_input_idle_notification) to track user hardware input directly
     idle_notification = (struct ext_idle_notification_v1*)wl_proxy_marshal_array_constructor_versioned(
         (struct wl_proxy*)idle_notifier,
         1, // OPCODE 1: get_input_idle_notification
@@ -257,7 +292,6 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // Attach our active idled/resumed listener hooks to catch events natively
     wl_proxy_add_listener((struct wl_proxy*)idle_notification, (void (**)())&idle_listener, nullptr);
 
     std::cout << "[SUCCESS] Monitoring raw hardware input states cleanly under Wayland." << std::endl;
@@ -265,19 +299,16 @@ int main(int argc, char *argv[]) {
 
     // Main polling loop: Sleeps at 0% CPU until KWin flings a hardware input event
     while (wl_display_dispatch(display) != -1) {
-        // SAFE HARNESS: If the system drops into preparation for sleep, flush graphics memory cleanly!
         if (is_system_suspending()) {
             std::system("pkill -x kcometen6_run >/dev/null 2>&1");
             is_idle = false;
         }
     }
 
-    // Clean up Wayland client architecture allocation links smoothly
     wl_proxy_destroy((struct wl_proxy*)idle_notification);
     wl_registry_destroy(registry);
     wl_display_disconnect(display);
 
-    // Release our hardware single-instance protection lock before exiting the processor stream
     close(lock_fd);
     return 0;
 }

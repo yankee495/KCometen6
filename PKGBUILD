@@ -1,6 +1,6 @@
 # Maintainer: John (Yankee)
 pkgname=kcometen6
-pkgver=1.0.7
+pkgver=1.0.8
 pkgrel=1
 pkgdesc="Standalone Wayland 3D particle screensaver & comet engine (KCometen4 revival)"
 arch=('x86_64')
@@ -76,3 +76,4 @@ PrefersNonDefaultGPU=false
 X-KDE-SubstituteUID=false
 EOF
 }
+

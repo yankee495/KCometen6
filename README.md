@@ -5,6 +5,10 @@
 
 [Click here to jump straight to the One-Click Build & Deploy GUI Method](#The-New-KCometen6-Build-And-Deploy-GUI)
 
+Version 1.0.8
+
+ * Added Media playing detection (MPRIS media playback detection).
+
 Version 1.0.7
 
  * Added user selectable screenshot utility to the Configuration GUI to accommodate Hyprland and others.

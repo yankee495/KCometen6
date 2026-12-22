@@ -72,7 +72,7 @@ echo "  "
 echo "  Simply copy or move the 'KCometen6' folder out of your project tree"
 echo "  and drop it anywhere on your machine—it is completely self-contained!"
 echo "  "
-echo "  Run integrate_menu.sh from that folder only to create a KDE menu entry for the"
+echo "  Run integrate_kde_menu.sh from that folder only to create a KDE menu entry for the"
 echo "  KCometen6 configuration panel."
 echo "===================================================================="
 

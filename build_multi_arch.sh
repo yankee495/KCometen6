@@ -120,14 +120,17 @@ deploy_target_architecture() {
     cp "${LAUNCH_DIR}/src/KCometen6_Configure_GUI" "${TARGET_DIR}/"
     cp "${LAUNCH_DIR}/src/settings.conf" "${TARGET_DIR}/"
 
-    # 🧮 FLAT HARVEST FIX: Dumps PNG textures right into the flat root of the architecture folder!
-    cp "${LAUNCH_DIR}/src"/*.png "${TARGET_DIR}/"
+    # 🧮 FLAT HARVEST FIX: Dumps PNG/JPG textures right into the flat root of the architecture folder!
+    cp "${LAUNCH_DIR}/src"/*.png "${TARGET_DIR}/" 2>/dev/null || true
+    cp "${LAUNCH_DIR}/src"/*.jpg "${TARGET_DIR}/" 2>/dev/null || true
+    cp "${LAUNCH_DIR}/src/integrate_kde_menu.sh" "${TARGET_DIR}/" 2>/dev/null || true
     cp "${LAUNCH_DIR}/README.md" "${TARGET_DIR}/" 2>/dev/null || true
 
     # Make everything in the folder cleanly executable
     chmod +x "${TARGET_DIR}/kcometen6_run"
     chmod +x "${TARGET_DIR}/KCometen6_Configure_GUI"
     chmod +x "${TARGET_DIR}/kcometen6_idle"
+    chmod +x "${TARGET_DIR}/integrate_kde_menu.sh" 2>/dev/null || true
 
     echo "✅ Successfully completed portable standalone bundle folder: ${folder_name}"
 }

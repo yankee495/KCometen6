@@ -345,6 +345,7 @@ int main(int argc, char** argv) {
     unlink("/tmp/kcometen/live_desktop.png");
 
     if (g_screenshot_utility.empty()) {
+        g_bg_path = get_active_asset_path("default_walls_1920x1080.png");
         std::cout << "[INFO] Screenshot command is blank. Skipping live snapshot and utilizing cached asset states." << std::endl;
     } else {
         std::string full_constructed_cmd = g_screenshot_utility + " /tmp/kcometen/live_desktop.png";

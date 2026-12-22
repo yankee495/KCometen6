@@ -21,15 +21,10 @@ chmod +x "${LAUNCHER_PATH}"
 # 3. PROVISION THE NATIVE DESKTOP ENTRY METRICS BLOCK
 cat << EOF > "${TARGET_DESKTOP}"
 [Desktop Entry]
-Comment[en_US]=
 Categories=Qt;KDE;Utility;
-Comment=
-Exec=${LAUNCHER_PATH}
-GenericName[en_US]=
-GenericName=
+Comment=KCometen6 3D Particle Engine Configuration
+Exec="${LAUNCHER_PATH}"
 Icon=${ICON_PATH}
-MimeType=
-Name[en_US]=KCometen6 GUI
 Name=KCometen6 GUI
 NoDisplay=false
 Path=${PORTABLE_DIR}/
@@ -38,8 +33,6 @@ StartupNotify=true
 Terminal=false
 TerminalOptions=
 Type=Application
-X-KDE-SubstituteUID=false
-X-KDE-Username=
 EOF
 
 # 4. FLUSH SYSTEM APPLICATION CACHE SO LINUX ADAPTS IMMEDIATELY
@@ -51,6 +44,6 @@ echo "===================================================================="
 echo "  [DESKTOP MENU ENTRY CREATION SUCCESSFUL]"
 echo "===================================================================="
 echo "  KCometen6 has been installed to your application menu!"
-echo "  You can now search for 'KCometen6 Config' inside your app launcher."
+echo "  You can now search for 'KCometen6 GUI' inside your app launcher."
 echo "===================================================================="
 echo "===================================================================="
